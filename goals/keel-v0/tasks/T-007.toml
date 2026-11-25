@@ -1,0 +1,17 @@
+id = "T-007"
+title = "keel ask + keel lend: point AI at a goal for a while"
+priority = 5
+protected = false
+min_rank = 0
+depends_on = ["T-004", "T-006"]
+spec = "https://github.com/rscodra/keel/issues/8"
+estimate_hours = 3
+
+[requires]
+
+[scope]
+allow = ["cli/ask.py", "cli/lend.py", "tests/lend/"]
+
+[acceptance]
+must_pass = ["tests"]
+max_diff_lines = 400

@@ -26,6 +26,7 @@ min_block_interval_s = 60
 verifier_delay_blocks = 3
 verifiers_default = 1
 verifiers_protected = 2
+verify_timeout_hours = 12
 vouch_chain_depth = 2
 final_after_days = 14
 snapshot_every = 1000

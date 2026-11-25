@@ -93,7 +93,8 @@ A snapshot's `state` is the full board state after that height. `keel audit` che
 | `JOIN` | `{key: "<ssh public key>", card: {machine card}}` | that key, or the old key when rotating |
 | `VOUCH` | `{who}` | voucher |
 | `TASK` | `{id, file: "goals/<goal>/tasks/<id>.toml", commit}` | a lead |
-| `CLAIM` | `{task: "<id>" or "any", base}` | claimant |
+| `CLAIM` | `{task: "<id>" or "any", base, budget_s}` | claimant |
+| `LEND` | `{until, for: "verify" \| "build" \| "any"}` | lender; `until` = now withdraws |
 | `CHECKPOINT` | `{task, commit}` | lease holder |
 | `RELEASE` | `{task}` | lease holder |
 | `EXPIRE` | `{task, holder}` | sequencer |
@@ -116,6 +117,7 @@ protected = false     # true: needs a protected review (see D-005)
 min_rank = 0
 depends_on = []
 spec = "https://github.com/rscodra/keel/issues/1"
+estimate_hours = 2    # optional, default 2; lenders on a short budget skip bigger tasks
 
 [requires]            # machine card match, empty = any machine
 
@@ -158,6 +160,7 @@ The values below are defaults. Each goal sets its own in `goal.toml` under `[par
 | `verifier_delay_blocks` | 3 |
 | `verifiers_default` | 1 |
 | `verifiers_protected` | 2 |
+| `verify_timeout_hours` | 12 |
 | `vouch_chain_depth` | 2 |
 | `final_after_days` | 14 |
 | `snapshot_every` | 1000 |
@@ -170,16 +173,19 @@ The values below are defaults. Each goal sets its own in `goal.toml` under `[par
 - −2 for each of your merges that gets reverted.
 - −2 for each pass you signed on a change that gets reverted.
 
-**Eligible verifier** for a `SUBMIT`: joined, rank ≥ 1, not the author, and not within `vouch_chain_depth` vouches of the author, counting vouches in either direction.
+**Eligible verifier** for a `SUBMIT`: joined, holding an open `LEND` for `verify` or `any` at draw time, rank ≥ 1, not the author, and not within `vouch_chain_depth` vouches of the author, counting vouches in either direction.
+
+**Redraw.** If a drawn verifier posts no `RESULT` within `verify_timeout_hours`, draw again from the next block. Nobody who has left can stall a merge.
 
 **Verifier draw:** take the id of block `submit_height + verifier_delay_blocks` as a number. Sort eligible verifiers by login. The first verifier is at index `id mod n`. Further verifiers are the next indexes, wrapping around.
 
-**`any` resolves** to the open task whose `requires` the card meets and whose `depends_on` are all merged, with the lowest `priority`, then the lowest id.
+**`any` resolves** to the open task whose `requires` the card meets, whose `depends_on` are all merged, and whose `estimate_hours` fits the claim's `budget_s`, with the lowest `priority`, then the lowest id.
 
 **Bootstrap.** While a goal has fewer than 3 eligible verifiers:
 
 - The founder's vouches don't count toward vouch chains.
 - Rank 0 is enough to verify.
+- An open `LEND` isn't required to be drawn as a verifier.
 - An approving GitHub review from the founder or a lead counts as one verifier on a protected task.
 
 The goal leaves bootstrap for good once it reaches 3 eligible verifiers.

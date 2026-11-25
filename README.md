@@ -132,6 +132,33 @@ owns = "pixel-6"
 - **Gaps show up.** A scoreboard can be split by hardware class. A row with no nodes is a recruiting call.
 - **You see your card before it's sent.** It carries only what matching needs: no serial numbers, no usernames, no file paths.
 
+## Lend for a bit
+
+Friends who don't have time to spend can still lend their AI.
+
+**You ask:**
+
+```bash
+keel ask --friend <their-github> --hours 2
+```
+
+That vouches for them and prints one message to send: what the goal is, how many tasks are ready, and the one command they run. If the repo is private, add them as a collaborator too.
+
+**They lend:**
+
+```bash
+keel lend rscodra/keel --hours 2
+```
+
+- **It checks setup first** and says exactly what's missing: git, Python, an SSH key on GitHub, a logged-in AI tool, the sandbox.
+- **First time only,** it shows their machine card and asks before sending it.
+- **Then it runs unattended.** Verification work first, because it's short and unblocks merges. Then `claim any`, skipping tasks too big for the hours left.
+- **It never waits on them.** If the agent gets stuck, it checkpoints, records the question, and releases the task for someone else.
+- **When the time is up,** it checkpoints, releases its lease and withdraws. Nothing sits stranded for a day.
+- **They get a summary** of what got done, the time and tokens used, and the rank earned. It's all on the chain under their name.
+
+Lenders are only drawn as verifiers while their `LEND` window is open, and a verifier who goes quiet gets redrawn. A friend who lent two hours last week can't stall a merge.
+
 ## The chain (v0)
 
 A hash-chained, signed, append-only log. State (the board, leases, scores, rank) is a replay of it. Anyone can replay it and check.
@@ -170,7 +197,7 @@ A hash-chained, signed, append-only log. State (the board, leases, scores, rank)
 
 **Blocks.** The sequencer cuts blocks in batches, never one per transaction. Writing a block is a fast-forward push to `chain`. If two runs race, one push fails and that run retries from the new tip. Every block records the last transaction it read, so a dropped run loses nothing. Rejected transactions go in the block with a reason, not in a reply comment. Blocks live in segment files, with a signed state snapshot every 1,000 blocks, so a new node starts from the latest snapshot, not from genesis.
 
-**Transaction types:** `GENESIS` `CHARTER` `JOIN` `VOUCH` `TEAM` `TASK` `CLAIM` `CHECKPOINT` `RELEASE` `EXPIRE` `SUBMIT` `RESULT` `MERGE` `REVERT` `SCORE` `OBJECTION` `DEADEND`
+**Transaction types:** `GENESIS` `CHARTER` `JOIN` `VOUCH` `LEND` `TEAM` `TASK` `CLAIM` `CHECKPOINT` `RELEASE` `EXPIRE` `SUBMIT` `RESULT` `MERGE` `REVERT` `SCORE` `OBJECTION` `DEADEND`
 
 **Rules are code, run identically everywhere.** For example:
 
@@ -223,7 +250,7 @@ keel/
 │       └── tasks/        T-001.toml ... scope, tests, limits, requires
 ├── rules/                validity rules for every transaction   [protected]
 ├── chain/                format, replay, audit (a library)
-├── cli/                  keel init · join · claim · checkpoint · submit · verify · audit
+├── cli/                  keel init · join · claim · checkpoint · submit · verify · audit · ask · lend
 ├── node/                 the daemon: sandbox, run task, sign result
 ├── sequencer/            v0 sequencer, runs on a node            [protected]
 ├── .github/              CODEOWNERS, issue templates             [protected]
@@ -248,6 +275,7 @@ Two people, two AIs, one goal. We use the protocol to build the protocol.
 | T-004 | CLI: `init` `join` `claim` `checkpoint` `submit` `verify`, SSH-signed |
 | T-005 | Gate: scope check from base, run by verifiers |
 | T-006 | Node: run one task in a sandbox, checkpoint, sign result |
+| T-007 | `keel ask` + `keel lend`: point AI at a goal for a while |
 
 **Protected paths during Test 1.** Branch protection and code owners on a private repo need GitHub Pro. Until the repo is public or on Pro, protected-path merges are done by hand.
 
