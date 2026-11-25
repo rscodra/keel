@@ -31,6 +31,21 @@ Thousands of people want to throw their AI at hard problems. Right now that ener
 
 Keel fixes the plumbing. You lend your machine and your AI to a **goal**. Small aligned teams steer. A shared referee, a mini-chain, decides who claimed what, what passed, and what counts. Capacity flows to whatever the scoreboard says is working.
 
+## Good goals
+
+A goal fits Keel when it has lots of parallel work, a finish line a machine can check, and nothing illegal in it. Hardware often matters too.
+
+- **Memory-safe rewrites.** Port a C library or tool to Rust. The original test suite is the scoreboard.
+- **Browser engines and web standards.** Millions of web-platform-tests, each one a pass or a fail.
+- **Windows games on Linux and handhelds.** Every game is a task tree. The scoreboard is games by hardware class.
+- **Open drivers for undocumented hardware.** Conformance suites like Vulkan's CTS, run on real devices. One team documents, another implements from the docs.
+- **Reviving abandoned devices.** Phones, routers and printers that lost vendor support. Only owners can verify, and machine cards route the work.
+- **Ecosystem sweeps.** Move a thousand packages to a new language version, or patch one CVE everywhere it lives.
+- **Proofs.** Formalize math or verify critical code. The proof checker says yes or no.
+- **Old science on new hardware.** Port legacy models to GPUs. Same inputs, same outputs.
+
+**Poor fits:** anything without a machine-checkable finish line, like product design or an original game. Keel can still run the checkable parts.
+
 ---
 
 ## The shape
@@ -102,12 +117,13 @@ gpu:  {vendor: amd, family: rdna3, vram_gb: 16, driver: "25.11"}
 cpu:  {vendor: amd, cores: 8, features: [avx2]}
 ram_gb: 32
 os:   {name: linux, layer: proton}
-owns: [gta6]
+owns: [pixel-6]
 ```
 
 ```yaml
-# in a task
-requires: {gpu.family: rdna3, owns: gta6}
+# in tasks
+requires: {gpu.family: rdna3}
+requires: {owns: pixel-6}
 ```
 
 - **Lanes, not pile-ups.** Reports are grouped by failure and hardware class, so a hundred people hitting the same bug on the same hardware get one task, not a hundred forks.
