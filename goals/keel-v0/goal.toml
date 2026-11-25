@@ -1,0 +1,32 @@
+id = "keel-v0"
+title = "Keel builds Keel"
+founder = "github:rscodra"
+charter = "CHARTER.md"
+inbox = "https://github.com/rscodra/keel/issues/7"
+
+# Changes here need a human review. The gate reads this list from the base branch.
+protected_paths = [
+  "rules/",
+  "sequencer/",
+  "goals/",
+  ".github/",
+  "CHARTER.md",
+  "docs/contracts.md",
+]
+
+[checks]
+tests = "python -m unittest discover -s tests -t ."
+hidden = []  # none in Test 1
+
+[params]  # defaults from docs/contracts.md, D-005
+lease_hours = 24
+open_claim_cap = 2
+checkpoint_min_interval_s = 3600
+min_block_interval_s = 60
+verifier_delay_blocks = 3
+verifiers_default = 1
+verifiers_protected = 2
+vouch_chain_depth = 2
+final_after_days = 14
+snapshot_every = 1000
+transport_max_tx_per_hour = 300

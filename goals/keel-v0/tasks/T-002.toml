@@ -1,0 +1,16 @@
+id = "T-002"
+title = "Rules: validity of every transaction type"
+priority = 2
+protected = true
+min_rank = 0
+depends_on = ["T-001"]
+spec = "https://github.com/rscodra/keel/issues/2"
+
+[requires]
+
+[scope]
+allow = ["rules/", "tests/rules/"]
+
+[acceptance]
+must_pass = ["tests"]
+max_diff_lines = 500

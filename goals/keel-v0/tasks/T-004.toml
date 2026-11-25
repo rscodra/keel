@@ -1,0 +1,16 @@
+id = "T-004"
+title = "keel CLI: init, join, claim, checkpoint, submit, verify"
+priority = 2
+protected = false
+min_rank = 0
+depends_on = ["T-001"]
+spec = "https://github.com/rscodra/keel/issues/4"
+
+[requires]
+
+[scope]
+allow = ["cli/", "tests/cli/"]
+
+[acceptance]
+must_pass = ["tests"]
+max_diff_lines = 500

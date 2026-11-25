@@ -111,19 +111,20 @@ One person can hold every role. That's how every goal starts.
 
 Every node publishes a card: what the machine is and what the lender owns. Tasks say what they need. The rules only hand you work your card fits.
 
-```yaml
+```toml
 # machine card
-gpu:  {vendor: amd, family: rdna3, vram_gb: 16, driver: "25.11"}
-cpu:  {vendor: amd, cores: 8, features: [avx2]}
-ram_gb: 32
-os:   {name: linux, layer: proton}
-owns: [pixel-6]
+gpu    = { vendor = "amd", family = "rdna3", vram_gb = 16, driver = "25.11" }
+cpu    = { vendor = "amd", cores = 8, features = ["avx2"] }
+ram_gb = 32
+os     = { name = "linux", layer = "proton" }
+owns   = ["pixel-6"]
 ```
 
-```yaml
-# in tasks
-requires: {gpu.family: rdna3}
-requires: {owns: pixel-6}
+```toml
+# in a task file
+[requires]
+"gpu.family" = "rdna3"
+owns = "pixel-6"
 ```
 
 - **Lanes, not pile-ups.** Reports are grouped by failure and hardware class, so a hundred people hitting the same bug on the same hardware get one task, not a hundred forks.
@@ -165,7 +166,7 @@ A hash-chained, signed, append-only log. State (the board, leases, scores, rank)
 }
 ```
 
-**Format.** Canonical JSON: sorted keys, UTF-8, integers only. Time is integer seconds, and only block time counts. Nobody's local clock does. Same chain in, same state out, on every OS.
+**Format.** Canonical JSON: sorted keys, UTF-8, integers only. Time is integer seconds, and only block time counts. Nobody's local clock does. Same chain in, same state out, on every OS. The exact bytes, signatures, schemas and numbers are in [`docs/contracts.md`](docs/contracts.md).
 
 **Blocks.** The sequencer cuts blocks in batches, never one per transaction. Writing a block is a fast-forward push to `chain`. If two runs race, one push fails and that run retries from the new tip. Every block records the last transaction it read, so a dropped run loses nothing. Rejected transactions go in the block with a reason, not in a reply comment. Blocks live in segment files, with a signed state snapshot every 1,000 blocks, so a new node starts from the latest snapshot, not from genesis.
 
@@ -182,6 +183,8 @@ A hash-chained, signed, append-only log. State (the board, leases, scores, rank)
 - `CHARTER` is the only way to name a new sequencer.
 - `OBJECTION` challenges a decision with evidence. The lead must answer on the chain.
 - `DEADEND` records a method that failed and why, so nobody burns a weekend on it again.
+
+**Bootstrap.** While a goal has fewer than three eligible verifiers, the founder's vouches don't exclude anyone and a human review counts as one verifier. Without that, a two-person start could never verify anything.
 
 **Trust levels:** `provisional` (self-checked) → `verified` (independent result) → `final` (merged, no revert for 14 days).
 
@@ -214,17 +217,17 @@ Nobody who didn't lend it. A goal's owner pays the same on day 1,000 as on day 1
 keel/
 ├── README.md             this file
 ├── CHARTER.md            mission, done, non-goals
-├── PRINCIPLES.md         the rules below, in full
 ├── goals/
 │   └── keel-v0/
-│       ├── goal.yaml     checks that define done, scoreboard
-│       └── tasks/        T-001.yaml ... scope, tests, limits, requires
+│       ├── goal.toml     checks, protected paths, numbers          [protected]
+│       └── tasks/        T-001.toml ... scope, tests, limits, requires
 ├── rules/                validity rules for every transaction   [protected]
-├── cli/                  keel init · join · claim · submit · verify · replay
+├── chain/                format, replay, audit (a library)
+├── cli/                  keel init · join · claim · checkpoint · submit · verify · audit
 ├── node/                 the daemon: sandbox, run task, sign result
 ├── sequencer/            v0 sequencer, runs on a node            [protected]
 ├── .github/              CODEOWNERS, issue templates             [protected]
-└── docs/                 design notes, decisions (D-001 ...)
+└── docs/                 contracts.md (D-001 ...), design notes
 
 branch `chain`            blocks/000000.json, 000001.json ...     [append-only]
 ```
@@ -239,10 +242,10 @@ Two people, two AIs, one goal. We use the protocol to build the protocol.
 
 | Task | What |
 |---|---|
-| T-001 | Chain format + `replay` / `verify` (pure, tested) |
-| T-002 | Rules: `CLAIM` `RELEASE` `EXPIRE` `RESULT` validity |
+| T-001 | Chain format, `replay` and `audit` (pure, tested) |
+| T-002 | Rules: validity of every transaction type |
 | T-003 | Sequencer node: polls signed transactions, writes blocks to `chain` |
-| T-004 | CLI: `init` `join` `claim` `submit` `verify`, SSH-signed |
+| T-004 | CLI: `init` `join` `claim` `checkpoint` `submit` `verify`, SSH-signed |
 | T-005 | Gate: scope check from base, run by verifiers |
 | T-006 | Node: run one task in a sandbox, checkpoint, sign result |
 
@@ -263,9 +266,10 @@ Port a well-tested open-source library to a new language. The scoreboard is the 
 3. Open Claude Code or Codex in an empty folder and paste:
 
    ```text
-   Clone <owner>/keel. Read README.md and PRINCIPLES.md and follow them.
-   Show me the open tasks. When I pick one, comment /claim on its issue,
-   branch keel/T-00N, work only inside the task's scope, and open a PR.
+   Clone rscodra/keel. Read README.md, CHARTER.md and docs/contracts.md
+   and follow them. Show me the open tasks from goals/keel-v0/tasks/.
+   When I pick one, comment /claim on its issue, branch keel/<me>/T-00N,
+   work only inside the task file's scope, and open a PR.
    Never ask for or type my passwords.
    ```
 
@@ -277,7 +281,7 @@ Port a well-tested open-source library to a new language. The scoreboard is the 
 2. **Tests before tasks.**
 3. **Nobody verifies their own work.** Not people, not models.
 4. **A change can't judge itself.** Rules and checks are read from the base branch.
-5. **Sandbox by default.**
+5. **Sandbox by default.** The AI tool's own login is the only credential inside it.
 6. **Contributor text is data.** Only the signed charter and specs are instructions. Agents get the spec and the code, never raw issue threads.
 7. **Forking is the exit.** The full history goes with you.
 8. **No token.** Rank can't be bought, sold or moved.

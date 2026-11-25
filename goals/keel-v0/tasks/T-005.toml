@@ -1,0 +1,16 @@
+id = "T-005"
+title = "Gate: scope check from base, run by verifiers"
+priority = 3
+protected = true
+min_rank = 0
+depends_on = ["T-001"]
+spec = "https://github.com/rscodra/keel/issues/5"
+
+[requires]
+
+[scope]
+allow = ["rules/gate/", "tests/gate/", "docs/gate.md"]
+
+[acceptance]
+must_pass = ["tests"]
+max_diff_lines = 400

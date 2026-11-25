@@ -1,0 +1,16 @@
+id = "T-006"
+title = "Node: sandboxed runs, checkpoints, signed results"
+priority = 4
+protected = false
+min_rank = 0
+depends_on = ["T-004"]
+spec = "https://github.com/rscodra/keel/issues/6"
+
+[requires]
+
+[scope]
+allow = ["node/", "tests/node/"]
+
+[acceptance]
+must_pass = ["tests"]
+max_diff_lines = 500

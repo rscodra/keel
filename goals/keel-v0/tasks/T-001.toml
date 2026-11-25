@@ -1,0 +1,16 @@
+id = "T-001"
+title = "Chain format + replay / audit"
+priority = 1
+protected = false
+min_rank = 0
+depends_on = []
+spec = "https://github.com/rscodra/keel/issues/1"
+
+[requires]
+
+[scope]
+allow = ["chain/", "tests/chain/", "tests/__init__.py"]
+
+[acceptance]
+must_pass = ["tests"]
+max_diff_lines = 450

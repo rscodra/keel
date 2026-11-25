@@ -1,0 +1,16 @@
+id = "T-003"
+title = "Sequencer node: polls the inbox, writes blocks"
+priority = 3
+protected = true
+min_rank = 0
+depends_on = ["T-001", "T-002"]
+spec = "https://github.com/rscodra/keel/issues/3"
+
+[requires]
+
+[scope]
+allow = ["sequencer/", "tests/sequencer/"]
+
+[acceptance]
+must_pass = ["tests"]
+max_diff_lines = 500
