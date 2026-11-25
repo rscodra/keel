@@ -94,7 +94,8 @@ A snapshot's `state` is the full board state after that height. `keel audit` che
 | `VOUCH` | `{who}` | voucher |
 | `TASK` | `{id, file: "goals/<goal>/tasks/<id>.toml", commit}` | a lead |
 | `CLAIM` | `{task: "<id>" or "any", base, budget_s}` | claimant |
-| `LEND` | `{until, for: "verify" \| "build" \| "any"}` | lender; `until` = now withdraws |
+| `ASK` | `{friend, hours, for, expires}` | founder or a lead |
+| `LEND` | `{until, for: "verify" \| "build" \| "any", ask}` | lender; `until` = now withdraws |
 | `CHECKPOINT` | `{task, commit}` | lease holder |
 | `RELEASE` | `{task}` | lease holder |
 | `EXPIRE` | `{task, holder}` | sequencer |
@@ -178,6 +179,8 @@ The values below are defaults. Each goal sets its own in `goal.toml` under `[par
 **Redraw.** If a drawn verifier posts no `RESULT` within `verify_timeout_hours`, draw again from the next block. Nobody who has left can stall a merge.
 
 **Verifier draw:** take the id of block `submit_height + verifier_delay_blocks` as a number. Sort eligible verifiers by login. The first verifier is at index `id mod n`. Further verifiers are the next indexes, wrapping around.
+
+**Asks.** An `ASK` names one friend. Their `LEND` may reference it only before `expires`, and only for up to the asked `hours`. The ask code a friend runs is `<owner>/<repo>@<first 4+ hex of the ASK id>`. Their node confirms the `ASK` is signed by the person named in the prompt before it does anything. A lender working an ask only takes work in that goal.
 
 **`any` resolves** to the open task whose `requires` the card meets, whose `depends_on` are all merged, and whose `estimate_hours` fits the claim's `budget_s`, with the lowest `priority`, then the lowest id.
 

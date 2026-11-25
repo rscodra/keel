@@ -134,7 +134,7 @@ owns = "pixel-6"
 
 ## Lend for a bit
 
-Friends who don't have time to spend can still lend their AI.
+A friend doesn't need to know what the goal is, or even look at the repo. Knowing you and trusting you is enough.
 
 **You ask:**
 
@@ -142,22 +142,22 @@ Friends who don't have time to spend can still lend their AI.
 keel ask --friend <their-github> --hours 2
 ```
 
-That vouches for them and prints one message to send: what the goal is, how many tasks are ready, and the one command they run. If the repo is private, add them as a collaborator too.
+That vouches for them, records the ask on the chain, sends the repo invite if the repo is private, and prints one line to send them:
 
-**They lend:**
-
-```bash
-keel lend rscodra/keel --hours 2
+```text
+keel lend rscodra/keel@a3f9 --hours 2
 ```
 
-- **It checks setup first** and says exactly what's missing: git, Python, an SSH key on GitHub, a logged-in AI tool, the sandbox.
-- **First time only,** it shows their machine card and asks before sending it.
-- **Then it runs unattended.** Verification work first, because it's short and unblocks merges. Then `claim any`, skipping tasks too big for the hours left.
-- **It never waits on them.** If the agent gets stuck, it checkpoints, records the question, and releases the task for someone else.
-- **When the time is up,** it checkpoints, releases its lease and withdraws. Nothing sits stranded for a day.
-- **They get a summary** of what got done, the time and tokens used, and the rank earned. It's all on the chain under their name.
+**They run that line.** It asks one question, *"Lend 2 hours of your AI to rscodra?"*, and then:
 
-Lenders are only drawn as verifiers while their `LEND` window is open, and a verifier who goes quiet gets redrawn. A friend who lent two hours last week can't stall a merge.
+- **Checks setup** and says exactly what's missing: git, Python, an SSH key on GitHub, a logged-in AI tool, the sandbox.
+- **Accepts your repo invite** for them, and shows their machine card before sending it.
+- **Runs unattended** on the goal you chose. Verification first, because it's short and unblocks merges. Then `claim any`, skipping tasks too big for the hours left.
+- **Never waits on them.** If the agent gets stuck, it checkpoints, records the question and releases the task for someone else.
+- **Stops on time.** It checkpoints, releases its lease and withdraws. Nothing sits stranded.
+- **Ends with a summary** of what got done, the time and tokens used, and the rank earned, all on the chain under their name.
+
+Trust decides where their AI goes. The sandbox and the budget decide what it can cost them: their machine stays sealed off, and the spend stops at the hours they gave. Lenders are only drawn as verifiers while their window is open, and a verifier who goes quiet gets redrawn, so a friend who lent two hours last week can't stall a merge.
 
 ## The chain (v0)
 
@@ -197,7 +197,7 @@ A hash-chained, signed, append-only log. State (the board, leases, scores, rank)
 
 **Blocks.** The sequencer cuts blocks in batches, never one per transaction. Writing a block is a fast-forward push to `chain`. If two runs race, one push fails and that run retries from the new tip. Every block records the last transaction it read, so a dropped run loses nothing. Rejected transactions go in the block with a reason, not in a reply comment. Blocks live in segment files, with a signed state snapshot every 1,000 blocks, so a new node starts from the latest snapshot, not from genesis.
 
-**Transaction types:** `GENESIS` `CHARTER` `JOIN` `VOUCH` `LEND` `TEAM` `TASK` `CLAIM` `CHECKPOINT` `RELEASE` `EXPIRE` `SUBMIT` `RESULT` `MERGE` `REVERT` `SCORE` `OBJECTION` `DEADEND`
+**Transaction types:** `GENESIS` `CHARTER` `JOIN` `VOUCH` `ASK` `LEND` `TEAM` `TASK` `CLAIM` `CHECKPOINT` `RELEASE` `EXPIRE` `SUBMIT` `RESULT` `MERGE` `REVERT` `SCORE` `OBJECTION` `DEADEND`
 
 **Rules are code, run identically everywhere.** For example:
 
