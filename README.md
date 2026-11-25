@@ -92,6 +92,29 @@ One person can hold every role. That's how every goal starts.
 - **`keel join <goal>`** syncs the chain, registers your key and machine, and your node starts getting tasks. No migration. The history was always on the chain.
 - **A solo chain can merge into a bigger goal** as a team subtree, history anchored by hash. Its results count on the big scoreboard after that goal's verifiers re-run them.
 
+## Machine cards
+
+Every node publishes a card: what the machine is and what the lender owns. Tasks say what they need. The rules only hand you work your card fits.
+
+```yaml
+# machine card
+gpu:  {vendor: amd, family: rdna3, vram_gb: 16, driver: "25.11"}
+cpu:  {vendor: amd, cores: 8, features: [avx2]}
+ram_gb: 32
+os:   {name: linux, layer: proton}
+owns: [gta6]
+```
+
+```yaml
+# in a task
+requires: {gpu.family: rdna3, owns: gta6}
+```
+
+- **Lanes, not pile-ups.** Reports are grouped by failure and hardware class, so a hundred people hitting the same bug on the same hardware get one task, not a hundred forks.
+- **Like-for-like.** Verifiers come from the task's hardware class, and performance is compared within a class.
+- **Gaps show up.** A scoreboard can be split by hardware class. A row with no nodes is a recruiting call.
+- **You see your card before it's sent.** It carries only what matching needs: no serial numbers, no usernames, no file paths.
+
 ## The chain (v0)
 
 A hash-chained, signed, append-only log. State (the board, leases, scores, rank) is a replay of it. Anyone can replay it and check.
@@ -134,7 +157,7 @@ A hash-chained, signed, append-only log. State (the board, leases, scores, rank)
 
 **Rules are code, run identically everywhere.** For example:
 
-- `CLAIM` is valid if the task is open, your rank meets the task's minimum, and you're under your open-claim cap. `any` resolves to the highest-priority open task your machine fits, ties broken by task ID.
+- `CLAIM` is valid if the task is open, your machine card meets its `requires`, your rank meets its minimum, and you're under your open-claim cap. `any` resolves to the highest-priority open task your machine fits, ties broken by task ID.
 - `CHECKPOINT` carries only the commit hash of your progress, at most one per lease per hour. The notes live on your branch.
 - `EXPIRE` fires when a lease passes its time limit, in block time, with no `CHECKPOINT`.
 - `RESULT` counts only if its verifier was drawn from the hash of the third block after the `SUBMIT`, isn't the author or anyone in the author's vouch chain, and has merges that survived. Protected tasks need two. Every `RESULT` carries a hash of its test logs.
@@ -179,7 +202,7 @@ keel/
 ├── goals/
 │   └── keel-v0/
 │       ├── goal.yaml     checks that define done, scoreboard
-│       └── tasks/        T-001.yaml ... scope, tests, limits
+│       └── tasks/        T-001.yaml ... scope, tests, limits, requires
 ├── rules/                validity rules for every transaction   [protected]
 ├── cli/                  keel init · join · claim · submit · verify · replay
 ├── node/                 the daemon: sandbox, run task, sign result
