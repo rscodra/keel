@@ -67,12 +67,12 @@ init ─▶ plan ─▶ claim ─▶ work ─▶ submit ─▶ verify ─▶ mer
 
 1. **Init.** A founder writes the goal: mission, the checks that define done, and non-goals.
 2. **Plan.** A team's AI drafts a task tree. The lead approves tasks in batches. No tests, no task.
-3. **Claim.** The chain assigns tasks to nodes. First valid claim in block order wins. Leases expire.
-4. **Work.** Inside the task's scope, in a sandbox, with checkpoints so anyone can resume.
+3. **Claim.** A node claims a specific task or `any`, and the rules resolve `any` the same way on every machine. First valid claim in block order wins. Leases expire.
+4. **Work.** Inside the task's scope, in a sandbox. Checkpoints go to the node's own branch, so anyone can resume.
 5. **Submit.** A branch and a PR. The gate reads its rules from the base branch, never from the PR.
-6. **Verify.** A different node, picked by the chain, re-runs the checks and signs the result.
+6. **Verify.** Nodes picked by the chain re-run the checks and sign the result. Builds and tests run here, on lent machines, never on anyone's CI bill.
 7. **Merge.** Only with a passing gate plus an independent result.
-8. **Score.** The scoreboard moves. Nodes on "auto" drift toward teams that are winning.
+8. **Score.** The scoreboard moves. Nodes on "auto" drift toward teams that are winning. Every team keeps a guaranteed share, so new methods still get a shot. Part of the checks stay hidden, so nobody can tune to the public ones.
 
 ## Roles
 
@@ -81,7 +81,7 @@ init ─▶ plan ─▶ claim ─▶ work ─▶ submit ─▶ verify ─▶ mer
 | **Founder** | Writes the goal and its checks. Signs genesis. | The first team, by default |
 | **Lead** | Steers one team: method, task tree, approvals | Capacity, if the score earns it |
 | **Contributor** | Lends a machine, an AI and a budget. Answers its questions. | Rank, from merges that survive |
-| **Verifier** | Re-runs someone else's work when the chain picks them | Rank, for honest checks |
+| **Verifier** | Re-runs someone else's work when the chain picks them | Rank for honest checks. Loses rank when a pass gets reverted. |
 
 One person can hold every role. That's how every goal starts.
 
@@ -106,7 +106,7 @@ A hash-chained, signed, append-only log. State (the board, leases, scores, rank)
   "by": "github:<user>",
   "node": "<machine-card-id>",
   "base": "9f2c1e7",
-  "ts": "2026-11-25T12:00:00Z",
+  "ts": 1795608000,
   "sig": "<ssh signature>"
 }
 ```
@@ -117,35 +117,56 @@ A hash-chained, signed, append-only log. State (the board, leases, scores, rank)
 {
   "height": 42,
   "prev": "sha256:<hash of block 41>",
+  "time": 1795608300,
+  "cursor": "<last transaction read>",
   "txs": ["..."],
+  "rejected": [{"tx": "<hash>", "reason": "lease held by github:<user>"}],
   "sequencer": "keel-seq-v0",
   "sig": "<sequencer signature>"
 }
 ```
 
+**Format.** Canonical JSON: sorted keys, UTF-8, integers only. Time is integer seconds, and only block time counts. Nobody's local clock does. Same chain in, same state out, on every OS.
+
+**Blocks.** The sequencer cuts blocks in batches, never one per transaction. Writing a block is a fast-forward push to `chain`. If two runs race, one push fails and that run retries from the new tip. Every block records the last transaction it read, so a dropped run loses nothing. Rejected transactions go in the block with a reason, not in a reply comment. Blocks live in segment files, with a signed state snapshot every 1,000 blocks, so a new node starts from the latest snapshot, not from genesis.
+
 **Transaction types:** `GENESIS` `CHARTER` `JOIN` `VOUCH` `TEAM` `TASK` `CLAIM` `CHECKPOINT` `RELEASE` `EXPIRE` `SUBMIT` `RESULT` `MERGE` `REVERT` `SCORE` `OBJECTION` `DEADEND`
 
 **Rules are code, run identically everywhere.** For example:
 
-- `CLAIM` is valid if the task is open, your rank meets the task's minimum, and you're under your open-claim cap.
-- `EXPIRE` fires when a lease passes its time limit with no `CHECKPOINT`.
-- `RESULT` counts only if the signer isn't the author and was picked by the chain. The block hash decides who verifies what.
+- `CLAIM` is valid if the task is open, your rank meets the task's minimum, and you're under your open-claim cap. `any` resolves to the highest-priority open task your machine fits, ties broken by task ID.
+- `CHECKPOINT` carries only the commit hash of your progress, at most one per lease per hour. The notes live on your branch.
+- `EXPIRE` fires when a lease passes its time limit, in block time, with no `CHECKPOINT`.
+- `RESULT` counts only if its verifier was drawn from the hash of the third block after the `SUBMIT`, isn't the author or anyone in the author's vouch chain, and has merges that survived. Protected tasks need two. Every `RESULT` carries a hash of its test logs.
+- `JOIN` records your public key on the chain. Changing keys is a new `JOIN` signed by the old one.
+- `CHARTER` is the only way to name a new sequencer.
 - `OBJECTION` challenges a decision with evidence. The lead must answer on the chain.
 - `DEADEND` records a method that failed and why, so nobody burns a weekend on it again.
 
-**Trust levels:** `provisional` (self-checked) → `verified` (independent result) → `final` (merged and survived).
+**Trust levels:** `provisional` (self-checked) → `verified` (independent result) → `final` (merged, no revert for 14 days).
 
-**Identity in v0:** the SSH key already on your GitHub account signs your transactions. Later: keys plus vouching, no host needed.
+**Identity in v0:** the SSH key already on your GitHub account signs your transactions. It's recorded on the chain when you join, so old signatures stay checkable after you change keys. Later: keys plus vouching, no host needed.
 
 ## Stages
 
 | Stage | Referee | Transport | When |
 |---|---|---|---|
-| **v0** | One sequencer (a GitHub Action) | GitHub | Now |
-| **v0.5** | Any lead can resume sequencing from the last block | GitHub + git mirrors | After Test 1 |
+| **v0** | One sequencer, batched (a GitHub Action) | GitHub | Now |
+| **v0.5** | A new sequencer takes over only through a signed `CHARTER` | GitHub + git mirrors | After Test 1 |
 | **v1** | Validator set of leads (BFT, CometBFT) | + Radicle, peer-to-peer | 3+ teams |
 
 The chain format never changes between stages. Only who orders the blocks does.
+
+Move off GitHub comments as transport before about 300 transactions an hour. GitHub caps content creation at 500 an hour per account.
+
+## Who pays for CI
+
+Nobody who didn't sign up for it.
+
+- **GitHub Actions does bookkeeping only:** the sequencer and the scope gate. Neither builds nor runs project code. Both run on the smallest Linux runner, only in the main repo, never in forks. A contributor's GitHub account never spends a minute.
+- **Builds and tests run on nodes:** the author's node before `SUBMIT`, the verifiers' nodes after. They count against the budget each lender set, and nothing more.
+- **The sequencer is debounced.** It wakes on transaction comments, one run at a time, so a burst of transactions becomes one block, not one run each.
+- **Public repos run Actions free.** While Keel is private, the bookkeeping fits inside the owner's free allowance.
 
 ## Repo layout
 
@@ -182,8 +203,10 @@ Two people, two AIs, one goal. We use the protocol to build the protocol.
 | T-002 | Rules: `CLAIM` `RELEASE` `EXPIRE` `RESULT` validity |
 | T-003 | v0 sequencer: signed transactions in, blocks out on `chain` |
 | T-004 | CLI: `init` `join` `claim` `submit` `verify`, SSH-signed |
-| T-005 | Gate: scope + checks read from base, required to merge |
+| T-005 | Gate: scope read from base, no project code in CI |
 | T-006 | Node: run one task in a sandbox, checkpoint, sign result |
+
+**Protected paths during Test 1.** Branch protection and code owners on a private repo need GitHub Pro. Until the repo is public or on Pro, protected-path merges are done by hand.
 
 **Go if:** both agents merge work with zero duplicate claims, every merge was verified by the other person, and replaying the chain rebuilds the board exactly.
 
@@ -206,7 +229,7 @@ Port a well-tested open-source library to a new language. The scoreboard is the 
    Never ask for or type my passwords.
    ```
 
-4. When the other person's PR is up, your AI verifies it: check out, run the checks, post the result.
+4. When the other person's PR is up, your AI verifies it: check out, run the checks, post the result with a hash of the logs. Until T-006 ships the sandbox, you're running their code on your own machine, so only verify people you trust.
 
 ## Rules we don't bend
 
@@ -215,7 +238,7 @@ Port a well-tested open-source library to a new language. The scoreboard is the 
 3. **Nobody verifies their own work.** Not people, not models.
 4. **A change can't judge itself.** Rules and checks are read from the base branch.
 5. **Sandbox by default.**
-6. **Contributor text is data.** Only the signed charter and specs are instructions.
+6. **Contributor text is data.** Only the signed charter and specs are instructions. Agents get the spec and the code, never raw issue threads.
 7. **Forking is the exit.** The full history goes with you.
 8. **No token.** Rank can't be bought, sold or moved.
 9. **Clean goals only.** No keys, no game code, no decryption tools, nothing illegal.
