@@ -69,9 +69,9 @@ init ─▶ plan ─▶ claim ─▶ work ─▶ submit ─▶ verify ─▶ mer
 2. **Plan.** A team's AI drafts a task tree. The lead approves tasks in batches. No tests, no task.
 3. **Claim.** A node claims a specific task or `any`, and the rules resolve `any` the same way on every machine. First valid claim in block order wins. Leases expire.
 4. **Work.** Inside the task's scope, in a sandbox. Checkpoints go to the node's own branch, so anyone can resume.
-5. **Submit.** A branch and a PR. The gate reads its rules from the base branch, never from the PR.
-6. **Verify.** Nodes picked by the chain re-run the checks and sign the result. Builds and tests run here, on lent machines, never on anyone's CI bill.
-7. **Merge.** Only with a passing gate plus an independent result.
+5. **Submit.** A branch and a PR. The scope check reads its rules from the base branch, never from the PR.
+6. **Verify.** Nodes picked by the chain run the scope check, the build and the tests, then sign the result. All of it runs on lent machines, never on anyone's CI bill.
+7. **Merge.** Only with the required independent results, each with a passing scope check.
 8. **Score.** The scoreboard moves. Nodes on "auto" drift toward teams that are winning. Every team keeps a guaranteed share, so new methods still get a shot. Part of the checks stay hidden, so nobody can tune to the public ones.
 
 ## Roles
@@ -138,6 +138,7 @@ A hash-chained, signed, append-only log. State (the board, leases, scores, rank)
 - `CHECKPOINT` carries only the commit hash of your progress, at most one per lease per hour. The notes live on your branch.
 - `EXPIRE` fires when a lease passes its time limit, in block time, with no `CHECKPOINT`.
 - `RESULT` counts only if its verifier was drawn from the hash of the third block after the `SUBMIT`, isn't the author or anyone in the author's vouch chain, and has merges that survived. Protected tasks need two. Every `RESULT` carries a hash of its test logs.
+- `MERGE` is valid only with the required `RESULT`s, each with a passing scope check.
 - `JOIN` records your public key on the chain. Changing keys is a new `JOIN` signed by the old one.
 - `CHARTER` is the only way to name a new sequencer.
 - `OBJECTION` challenges a decision with evidence. The lead must answer on the chain.
@@ -151,22 +152,22 @@ A hash-chained, signed, append-only log. State (the board, leases, scores, rank)
 
 | Stage | Referee | Transport | When |
 |---|---|---|---|
-| **v0** | One sequencer, batched (a GitHub Action) | GitHub | Now |
+| **v0** | One sequencer node: polls GitHub, cuts blocks in batches | GitHub | Now |
 | **v0.5** | A new sequencer takes over only through a signed `CHARTER` | GitHub + git mirrors | After Test 1 |
 | **v1** | Validator set of leads (BFT, CometBFT) | + Radicle, peer-to-peer | 3+ teams |
 
 The chain format never changes between stages. Only who orders the blocks does.
 
-Move off GitHub comments as transport before about 300 transactions an hour. GitHub caps content creation at 500 an hour per account.
+Move off GitHub comments as transport before about 300 transactions an hour across the goal. GitHub caps content creation at 500 an hour per account, and floods of automated comments draw abuse flags.
 
-## Who pays for CI
+## Who pays
 
-Nobody who didn't sign up for it.
+Nobody who didn't lend it. A goal's owner pays the same on day 1,000 as on day 1.
 
-- **GitHub Actions does bookkeeping only:** the sequencer and the scope gate. Neither builds nor runs project code. Both run on the smallest Linux runner, only in the main repo, never in forks. A contributor's GitHub account never spends a minute.
-- **Builds and tests run on nodes:** the author's node before `SUBMIT`, the verifiers' nodes after. They count against the budget each lender set, and nothing more.
-- **The sequencer is debounced.** It wakes on transaction comments, one run at a time, so a burst of transactions becomes one block, not one run each.
-- **Public repos run Actions free.** While Keel is private, the bookkeeping fits inside the owner's free allowance.
+- **Nothing runs on GitHub Actions.** GitHub hosts the git repos and the issue threads. That's all it does.
+- **Sequencing is a node role.** One lent node polls GitHub for new transactions and cuts blocks. The founder's node does it while the goal is small. A `CHARTER` hands it to another node when it grows, and in v1 the validators share it.
+- **The scope check, builds and tests run on verifier nodes,** inside the budget each lender set.
+- **Load grows with the crowd, and so does capacity.** Every node that joins brings the compute for the work it adds.
 
 ## Repo layout
 
@@ -182,8 +183,8 @@ keel/
 ├── rules/                validity rules for every transaction   [protected]
 ├── cli/                  keel init · join · claim · submit · verify · replay
 ├── node/                 the daemon: sandbox, run task, sign result
-├── sequencer/            v0 sequencer                            [protected]
-├── .github/workflows/    sequencer + gate                        [protected]
+├── sequencer/            v0 sequencer, runs on a node            [protected]
+├── .github/              CODEOWNERS, issue templates             [protected]
 └── docs/                 design notes, decisions (D-001 ...)
 
 branch `chain`            blocks/000000.json, 000001.json ...     [append-only]
@@ -201,9 +202,9 @@ Two people, two AIs, one goal. We use the protocol to build the protocol.
 |---|---|
 | T-001 | Chain format + `replay` / `verify` (pure, tested) |
 | T-002 | Rules: `CLAIM` `RELEASE` `EXPIRE` `RESULT` validity |
-| T-003 | v0 sequencer: signed transactions in, blocks out on `chain` |
+| T-003 | Sequencer node: polls signed transactions, writes blocks to `chain` |
 | T-004 | CLI: `init` `join` `claim` `submit` `verify`, SSH-signed |
-| T-005 | Gate: scope read from base, no project code in CI |
+| T-005 | Gate: scope check from base, run by verifiers |
 | T-006 | Node: run one task in a sandbox, checkpoint, sign result |
 
 **Protected paths during Test 1.** Branch protection and code owners on a private repo need GitHub Pro. Until the repo is public or on Pro, protected-path merges are done by hand.
